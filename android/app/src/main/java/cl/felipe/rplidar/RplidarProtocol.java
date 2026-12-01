@@ -29,6 +29,7 @@ public final class RplidarProtocol {
     }
     private final Transport transport;
     private final BooleanSupplier active;
+    private String stage="inicio";
     public RplidarProtocol(Transport transport, BooleanSupplier active) {
         this.transport = transport; this.active = active;
     }
@@ -41,19 +42,21 @@ public final class RplidarProtocol {
             int read = transport.read(chunk, 200);
             if (read > 0) { System.arraycopy(chunk, 0, result, offset, read); offset += read; }
         }
-        if (offset != count) throw new IOException("El LiDAR no responde a la consulta");
+        if (offset != count) throw new IOException(stage+": recibidos "+offset+"/"+count+" bytes antes del timeout");
         return result;
     }
     private byte[] request(int command, int size, int type, int mode) throws IOException {
+        stage=command==0x50?"GET_INFO":command==0x52?"GET_HEALTH":command==0x20?"SCAN":"comando "+command;
         transport.write(new byte[]{(byte) 0xA5, (byte) command}, 500);
         byte[] d = exact(7);
         long lengthMode = (d[2] & 255L) | (d[3] & 255L) << 8 | (d[4] & 255L) << 16 | (d[5] & 255L) << 24;
         if ((d[0] & 255) != 0xA5 || (d[1] & 255) != 0x5A ||
             (lengthMode & 0x3fffffffL) != size || lengthMode >>> 30 != mode || (d[6] & 255) != type)
-            throw new IOException("Descriptor RPLIDAR inesperado");
+            throw new IOException(stage+": descriptor RPLIDAR inesperado ("+hex(d)+")");
         return mode == 0 ? exact(size) : new byte[0];
     }
     public Info begin() throws IOException, InterruptedException {
+        stage="STOP / limpieza de entrada";
         transport.write(new byte[]{(byte) 0xA5, 0x25}, 500);
         Thread.sleep(120);
         byte[] drain = new byte[4096];
@@ -69,4 +72,10 @@ public final class RplidarProtocol {
         return info;
     }
     public void startScan() throws IOException { request(0x20, 5, 0x81, 1); }
+    public String stage() { return stage; }
+    private static String hex(byte[] bytes) {
+        StringBuilder result=new StringBuilder();
+        for(byte b:bytes) { if(result.length()>0) result.append(' '); result.append(String.format(Locale.ROOT,"%02X",b&255)); }
+        return result.toString();
+    }
 }

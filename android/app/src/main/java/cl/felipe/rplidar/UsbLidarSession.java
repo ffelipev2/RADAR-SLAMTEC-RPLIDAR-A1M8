@@ -46,6 +46,9 @@ public final class UsbLidarSession {
         try {
             while (running) {
                 UsbSerialPort port = null; UsbDeviceConnection connection = null;
+                BufferedUsbTransport transport = null;
+                RplidarProtocol protocol = null;
+                String phase="buscar adaptador";
                 boolean normalClose = false; int delay = 0;
                 try {
                     UsbDevice device = find(original);
@@ -53,30 +56,37 @@ public final class UsbLidarSession {
                         listener.status("permission", "Pulsa Conectar USB para autorizar el adaptador.");
                         break;
                     }
-                    listener.status("connecting", "Consultando identificación y salud del LiDAR…");
+                    phase="abrir USB";
+                    listener.status("connecting", "Abriendo el adaptador CH340…");
                     connection = manager.openDevice(device);
                     if (connection == null) throw new IOException("Android no pudo abrir el USB. Revisa el permiso y OTG.");
                     port = new Ch34xSerialDriver(device).getPorts().get(0);
+                    phase="inicializar controlador CH340";
                     port.open(connection);
+                    phase="configurar 115200 / 8N1";
                     port.setParameters(115200, 8, UsbSerialPort.STOPBITS_1, UsbSerialPort.PARITY_NONE);
                     port.setFlowControl(UsbSerialPort.FlowControl.NONE);
                     port.setRTS(true);
                     port.setDTR(false);
                     final UsbSerialPort activePort = port;
-                    RplidarProtocol protocol = new RplidarProtocol(new RplidarProtocol.Transport() {
+                    transport = new BufferedUsbTransport(new RplidarProtocol.Transport() {
                         public int read(byte[] buffer, int timeout) throws IOException { return activePort.read(buffer, timeout); }
                         public void write(byte[] buffer, int timeout) throws IOException { activePort.write(buffer, timeout); }
-                    }, () -> running);
+                    },port.getReadEndpoint().getMaxPacketSize());
+                    protocol = new RplidarProtocol(transport, () -> running);
+                    phase="consultar sensor";
+                    listener.status("connecting", "USB abierto. Consultando identificación y salud…");
                     RplidarProtocol.Info info = protocol.begin();
                     if (identity != null && !identity.equals(info.serial))
                         throw new RplidarProtocol.SensorFault("El número de serie cambió. Selecciona de nuevo el sensor.");
                     identity = info.serial; listener.info(info);
                     protocol.startScan();
+                    phase="leer escaneo";
                     StandardScanParser parser = new StandardScanParser(System.nanoTime());
                     boolean received = false;
                     byte[] buffer = new byte[4096];
                     while (running) {
-                        int count = port.read(buffer, 200);
+                        int count = transport.read(buffer, 200);
                         long now = System.nanoTime();
                         List<Scan> scans = parser.feed(buffer, Math.max(0, count), now);
                         for (Scan scan : scans) {
@@ -94,8 +104,10 @@ public final class UsbLidarSession {
                     if (!running) { normalClose = true; break; }
                     failures++; retries++;
                     delay = Math.min(8, 1 << Math.min(3, failures-1));
-                    listener.status("retry", "Reconectando · intento "+retries+" · "+delay+" s\n"+
-                        (error.getMessage() == null ? "USB interrumpido" : error.getMessage()));
+                    String detail="Etapa: "+phase+(protocol==null?"":" / "+protocol.stage())+"\n"+
+                        error.getClass().getSimpleName()+": "+(error.getMessage()==null?"USB interrumpido":error.getMessage())+
+                        (transport==null?"":"\n"+transport.diagnostics());
+                    listener.status("retry", "Reconectando · intento "+retries+" · "+delay+" s\n"+detail);
                 } finally {
                     if (port != null) {
                         if (normalClose) {

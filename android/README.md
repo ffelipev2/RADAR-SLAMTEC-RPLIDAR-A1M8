@@ -12,7 +12,7 @@ La interfaz se adapta a tablet y teléfono, en horizontal y vertical. El disposi
 - Análisis estático Android Lint.
 - **La conexión física Android + Tab P11 + CH340 todavía debe validarse en la tablet.** La prueba de estabilidad de tres minutos documentada en el proyecto corresponde a Windows, no a Android.
 
-La suite contiene **12 pruebas**: ocho de protocolo/exportación y cuatro de interfaz. La imagen siguiente se genera durante una prueba de interfaz con datos sintéticos; no es una lectura física de la tablet.
+La suite contiene **17 pruebas**: ocho de protocolo/exportación, cuatro de transporte USB por paquetes y cinco de interfaz. La imagen siguiente se genera durante una prueba de interfaz con datos sintéticos; no es una lectura física de la tablet.
 
 ![Vista de tablet con datos simulados](docs/assets/preview-tablet.png)
 
@@ -61,6 +61,7 @@ Si Android presenta la opción de abrir la app al conectar el adaptador, puedes 
 | Giro de la vista | Rota 0°, 90°, 180° o 270° sin cambiar el ángulo original exportado. |
 | Umbral de proximidad | Colorea en rojo los puntos dentro del límite elegido. |
 | Guardar captura | Abre el selector de archivos de Android para guardar un ZIP con CSV, PNG y JSON. |
+| Copiar diagnóstico USB | Copia versión, equipo, estado, adaptadores detectados y últimos fallos para poder compartir el diagnóstico. |
 
 Los indicadores muestran la distancia mínima de toda la vuelta, su cantidad de retornos válidos y la frecuencia estimada. Los objetos fuera del radio visible siguen participando en la distancia mínima.
 
@@ -90,6 +91,16 @@ El número de serie del sensor se incluye en los metadatos de capturas reales; r
 - Si la reconexión USB requiere un permiso nuevo, pulsa Conectar USB para autorizarlo. No se repiten diálogos automáticamente.
 - Rotar la tablet reconstruye la distribución sin iniciar otra conexión.
 - Cambiar de aplicación o apagar la pantalla detiene la sesión. La pantalla permanece encendida durante un demo activo en primer plano.
+
+## Corrección USB de la versión 1.0.1
+
+Las lecturas de un puerto serial del PC no se pueden trasladar directamente a las transferencias USB de Android. Una consulta de identificación necesita un descriptor de siete bytes y veinte bytes de carga, pero esos bytes pueden llegar juntos en un paquete USB. Solicitar solo siete bytes al endpoint puede causar un desbordamiento o perder la carga que viene detrás.
+
+`BufferedUsbTransport` solicita siempre un paquete completo del tamaño declarado por el endpoint, entrega al protocolo los bytes que pide y conserva el resto. La misma instancia alimenta después el parser del escaneo, incluyendo cualquier primer nodo recibido junto al descriptor SCAN. También evita pedir bloques USB grandes que no alcancen a completarse antes del timeout de una transmisión continua.
+
+Las pruebas reproducen un endpoint que rechaza solicitudes demasiado pequeñas, verifican la consulta de identificación y salud y comprueban que los primeros nodos no se pierdan. Esto valida la corrección de software; no sustituye la prueba física en la tablet.
+
+Si aparece RECONECTANDO, el último fallo permanece visible aunque empiece otro intento. **Copiar diagnóstico USB** incluye la etapa de conexión, bytes transmitidos/recibidos y la respuesta al último comando. Puedes pegar ese texto para distinguir un fallo al abrir el CH340 de una falta de respuesta del LiDAR. El historial es local y acotado a veinte eventos; no se envía automáticamente a ningún servidor.
 
 ## Compilar
 
@@ -129,6 +140,7 @@ app/src/main/java/cl/felipe/rplidar/
     MainActivity.java        Permisos USB, controles, ciclo de vida y captura
     UsbLidarSession.java     Hilo USB y recuperación del enlace
     RplidarProtocol.java     Identificación, salud y comandos del sensor
+    BufferedUsbTransport.java  Paquetes USB completos y bytes pendientes
     StandardScanParser.java  Nodos estándar de 5 bytes y vueltas
     RadarView.java           Dibujo polar con Canvas
     Scan.java                Vuelta inmutable

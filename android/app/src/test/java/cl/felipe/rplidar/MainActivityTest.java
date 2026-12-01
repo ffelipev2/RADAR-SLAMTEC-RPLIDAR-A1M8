@@ -23,6 +23,15 @@ import static org.robolectric.Shadows.shadowOf;
 @LooperMode(LooperMode.Mode.PAUSED)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class MainActivityTest {
+    @Test public void diagnosticsCanBeCopiedWithoutAUsbDevice() {
+        try(ActivityController<MainActivity> controller=Robolectric.buildActivity(MainActivity.class).setup()) {
+            MainActivity activity=controller.get(); activity.findViewById(R.id.diagnostics).performClick();
+            android.content.ClipboardManager clipboard=(android.content.ClipboardManager)activity.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+            String report=clipboard.getPrimaryClip().getItemAt(0).getText().toString();
+            assertTrue(report.contains("RPLIDAR Radar Android 1.0.1"));
+            assertTrue(report.contains("No se detectan adaptadores"));
+        }
+    }
     @Before public void grantManifestSignaturePermission() {
         shadowOf(RuntimeEnvironment.getApplication()).grantPermissions("cl.felipe.rplidar.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION");
     }

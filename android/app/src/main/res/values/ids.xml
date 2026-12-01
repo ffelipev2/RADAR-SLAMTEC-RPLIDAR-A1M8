@@ -4,4 +4,5 @@
     <item name="capture" type="id" /><item name="close_detail" type="id" />
     <item name="radius" type="id" /><item name="status" type="id" />
     <item name="distance" type="id" /><item name="points" type="id" />
+    <item name="diagnostics" type="id" />
 </resources>

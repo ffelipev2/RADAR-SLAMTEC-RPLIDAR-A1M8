@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
@@ -62,6 +64,9 @@ public final class MainActivity extends Activity {
     private RplidarProtocol.Info sensorInfo;
     private String state="idle", message="Conecta el CH340 mediante un adaptador USB OTG.", badge="LISTO PARA CONECTAR";
     private TextView status, note, sensor, distance, pointCount, hz;
+    private TextView lastErrorView;
+    private String lastUsbError="";
+    private final List<String> usbHistory=new ArrayList<>();
     private Button connect, disconnect, simulate, pause, capture;
     private Spinner deviceSpinner, radiusSpinner;
     private RadarView radar;
@@ -167,12 +172,15 @@ public final class MainActivity extends Activity {
         Button close=button("Detalle cercano",R.id.close_detail,()-> { radiusIndex=1; radiusSpinner.setSelection(1); });
         capture=button("Guardar captura",R.id.capture,this::capture);
         pair(controls,close,capture);
+        Button diagnostics=button("Copiar diagnóstico USB",R.id.diagnostics,this::copyDiagnostics);
+        controls.addView(diagnostics,new LinearLayout.LayoutParams(-1,dp(48)));
         gap(controls,10);
         radiusSpinner=choice(controls,"Radio visible",new String[]{"25 cm","50 cm","75 cm","1 m","2 m","3 m","6 m · general","12 m"},radiusIndex,
             selection->radiusIndex=selection); radiusSpinner.setId(R.id.radius);
         choice(controls,"Giro de la vista",new String[]{"0°","90°","180°","270°"},rotationIndex,selection->rotationIndex=selection);
         choice(controls,"Umbral de proximidad",new String[]{"25 cm","50 cm","1 m","1,5 m"},thresholdIndex,selection->thresholdIndex=selection);
         note=text(message,12,RadarView.MUTED); note.setPadding(0,dp(10),0,dp(8)); controls.addView(note);
+        lastErrorView=text("",11,RadarView.AMBER); lastErrorView.setTextIsSelectable(true); controls.addView(lastErrorView);
         controls.addView(text("Verde: retorno · rojo: proximidad\nEl zoom conserva las mediciones originales.",10,RadarView.MUTED));
         boolean wide=getResources().getConfiguration().screenWidthDp>=720 ||
             getResources().getConfiguration().orientation==Configuration.ORIENTATION_LANDSCAPE;
@@ -254,6 +262,10 @@ public final class MainActivity extends Activity {
             public void status(String next,String detail) {
                 main.post(()-> {
                     if(destroyed || generation!=token) return;
+                    if(!"closed".equals(next)) {
+                        usbHistory.add(OffsetDateTime.now()+" ["+next+"] "+detail);
+                        if(usbHistory.size()>20) usbHistory.remove(0);
+                    }
                     if("closed".equals(next)) {
                         sessionBusy=false; active=false;
                         if(!"error".equals(state) && !"permission".equals(state)) { state="idle"; badge="DESCONECTADO"; }
@@ -264,9 +276,9 @@ public final class MainActivity extends Activity {
                     switch(next) {
                         case "connecting": badge="CONECTANDO USB"; break;
                         case "live": badge="EN VIVO · SENSOR REAL"; break;
-                        case "retry": badge="RECONECTANDO USB"; latest.set(null); shown=null; break;
+                        case "retry": badge="RECONECTANDO USB"; lastUsbError=detail; latest.set(null); shown=null; break;
                         case "permission": badge="AUTORIZACIÓN NECESARIA"; latest.set(null); shown=null; break;
-                        case "error": badge="ERROR DEL SENSOR"; latest.set(null); shown=null; break;
+                        case "error": badge="ERROR DEL SENSOR"; lastUsbError=detail; latest.set(null); shown=null; break;
                         default: break;
                     }
                     render();
@@ -316,10 +328,25 @@ public final class MainActivity extends Activity {
             pointCount.setText(Integer.toString(shown.points.size())); hz.setText(String.format(Locale.getDefault(),"%.1f Hz",shown.hz));
         }
         if(sensorInfo!=null) sensor.setText("RPLIDAR "+sensorInfo.modelName()+" · FW "+sensorInfo.firmware+" · HW "+sensorInfo.hardware+" · salud "+(sensorInfo.health==0?"OK":"advertencia"));
-        else sensor.setText(synthetic?"Entorno generado · sin lectura USB":"USB OTG · CH340 · 115200 baudios");
+        else sensor.setText(synthetic?"Entorno generado · sin lectura USB":"USB OTG · CH340 · 115200 baudios · v"+BuildConfig.VERSION_NAME);
         note.setText(message);
+        lastErrorView.setText(lastUsbError.isEmpty()?"":"Último fallo USB:\n"+lastUsbError);
         radar.frame(shown,RADII[radiusIndex],rotationIndex*90,THRESHOLDS[thresholdIndex],caption,synthetic,paused);
         updateControls();
+    }
+    private void copyDiagnostics() {
+        StringBuilder report=new StringBuilder("RPLIDAR Radar Android "+BuildConfig.VERSION_NAME+"\n");
+        report.append(Build.MANUFACTURER).append(' ').append(Build.MODEL).append(" · Android ").append(Build.VERSION.RELEASE)
+            .append(" / API ").append(Build.VERSION.SDK_INT).append("\nEstado: ").append(state).append('\n');
+        for(UsbDevice device:devices) report.append(String.format(Locale.ROOT,"USB %04X:%04X · permiso=%s\n",
+            device.getVendorId(),device.getProductId(),usb.hasPermission(device)));
+        if(devices.isEmpty()) report.append("No se detectan adaptadores CH340/341\n");
+        if(sensorInfo!=null) report.append("Sensor: ").append(sensorInfo.modelName()).append(" · FW ").append(sensorInfo.firmware).append('\n');
+        for(String entry:usbHistory) report.append(entry).append('\n');
+        if(!lastUsbError.isEmpty()) report.append("Último fallo:\n").append(lastUsbError).append('\n');
+        ClipboardManager clipboard=(ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
+        clipboard.setPrimaryClip(ClipData.newPlainText("Diagnóstico RPLIDAR",report.toString()));
+        Toast.makeText(this,"Diagnóstico copiado. Puedes pegarlo en el chat.",Toast.LENGTH_LONG).show();
     }
     private static final class PendingCapture {
         final String name,csv,json;
