@@ -2,7 +2,7 @@
 
 Versión nativa del demo de escritorio, preparada para conectar el **SLAMTEC RPLIDAR A1M8 mediante su adaptador CH340 y USB OTG**, sin PC intermediario.
 
-La interfaz se adapta a tablet y teléfono, en horizontal y vertical. El dispositivo previsto es una **Lenovo Tab P11**. La app requiere Android **8.0 / API 26 o posterior** y soporte USB host para usar el LiDAR real; la simulación funciona sin USB.
+La interfaz se adapta a tablet y teléfono, en horizontal y vertical. El dispositivo validado por el usuario es una **Lenovo Tab P11**. La app requiere Android **8.0 / API 26 o posterior** y soporte USB host para usar el LiDAR real; la simulación funciona sin USB.
 
 ## Estado de validación
 
@@ -10,7 +10,7 @@ La interfaz se adapta a tablet y teléfono, en horizontal y vertical. El disposi
 - Pruebas JVM del protocolo, parser, coordenadas y archivo de captura.
 - Pruebas de interfaz con Robolectric y datos simulados.
 - Análisis estático Android Lint.
-- **La conexión física Android + Tab P11 + CH340 todavía debe validarse en la tablet.** La prueba de estabilidad de tres minutos documentada en el proyecto corresponde a Windows, no a Android.
+- **Recepción de datos del LiDAR real confirmada por el usuario en una Lenovo Tab P11 con CH340 y la versión Android 1.0.1, el 1 de diciembre de 2026.** No se registró la duración de esa sesión Android. La prueba de estabilidad de tres minutos documentada en el proyecto corresponde a Windows.
 
 La suite contiene **17 pruebas**: ocho de protocolo/exportación, cuatro de transporte USB por paquetes y cinco de interfaz. La imagen siguiente se genera durante una prueba de interfaz con datos sintéticos; no es una lectura física de la tablet.
 
@@ -98,7 +98,7 @@ Las lecturas de un puerto serial del PC no se pueden trasladar directamente a la
 
 `BufferedUsbTransport` solicita siempre un paquete completo del tamaño declarado por el endpoint, entrega al protocolo los bytes que pide y conserva el resto. La misma instancia alimenta después el parser del escaneo, incluyendo cualquier primer nodo recibido junto al descriptor SCAN. También evita pedir bloques USB grandes que no alcancen a completarse antes del timeout de una transmisión continua.
 
-Las pruebas reproducen un endpoint que rechaza solicitudes demasiado pequeñas, verifican la consulta de identificación y salud y comprueban que los primeros nodos no se pierdan. Esto valida la corrección de software; no sustituye la prueba física en la tablet.
+Las pruebas reproducen un endpoint que rechaza solicitudes demasiado pequeñas, verifican la consulta de identificación y salud y comprueban que los primeros nodos no se pierdan. Estas pruebas verifican la corrección de software. La recepción de datos en la tablet también fue confirmada por el usuario, como se registra en Estado de validación.
 
 Si aparece RECONECTANDO, el último fallo permanece visible aunque empiece otro intento. **Copiar diagnóstico USB** incluye la etapa de conexión, bytes transmitidos/recibidos y la respuesta al último comando. Puedes pegar ese texto para distinguir un fallo al abrir el CH340 de una falta de respuesta del LiDAR. El historial es local y acotado a veinte eventos; no se envía automáticamente a ningún servidor.
 

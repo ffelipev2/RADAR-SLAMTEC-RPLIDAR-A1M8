@@ -6,7 +6,7 @@ Demo de escritorio en Python y aplicación nativa Android para visualizar en tie
 
 La carpeta **[android/](android/README.md)** contiene la app nativa para Android 8.0 o posterior, con conexión directa por **USB OTG y CH340**, sin PC intermediario. Adapta la vista a tablet y teléfono e incluye simulación, pausa, zoom cercano y exportación de CSV, PNG y JSON dentro de un ZIP.
 
-Consulta [instalación, conexión OTG y compilación Android](android/README.md). El APK de depuración se genera con Gradle; la conexión física con la Tab P11 todavía requiere validación en esa tablet. La prueba de estabilidad de Windows descrita más abajo no constituye una prueba del enlace Android.
+Consulta [instalación, conexión OTG y compilación Android](android/README.md). El APK de depuración se genera con Gradle. El usuario confirmó la recepción de datos del LiDAR real con la versión Android **1.0.1** en una **Lenovo Tab P11** el **1 de diciembre de 2026**. La prueba de estabilidad de Windows descrita más abajo corresponde al demo de escritorio y no mide la duración de esa sesión Android.
 
 Las instrucciones siguientes corresponden al demo de **Windows/Python**.
 
