@@ -28,3 +28,13 @@ Desktop.ini
 dist/
 build/
 *.egg-info/
+
+# Android: cachés, SDK local y binarios de compilación
+.gradle/
+.kotlin/
+.cxx/
+local.properties
+*.apk
+*.aab
+*.jks
+*.keystore

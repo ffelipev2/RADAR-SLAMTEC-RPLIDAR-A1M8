@@ -1,6 +1,14 @@
 # RADAR · SLAMTEC RPLIDAR A1M8
 
-Aplicación de escritorio en Python para visualizar en tiempo real el escaneo de un **SLAMTEC RPLIDAR A1M8** conectado por USB a Windows. Incluye una vista polar de 360°, indicadores de proximidad, zoom para objetos cercanos, captura de datos y recuperación automática de la conexión serial.
+Demo de escritorio en Python y aplicación nativa Android para visualizar en tiempo real el escaneo de un **SLAMTEC RPLIDAR A1M8** conectado por USB. Incluyen una vista polar de 360°, indicadores de proximidad, zoom para objetos cercanos, captura de datos y recuperación de la conexión.
+
+## Versión Android · Lenovo Tab P11
+
+La carpeta **[android/](android/README.md)** contiene la app nativa para Android 8.0 o posterior, con conexión directa por **USB OTG y CH340**, sin PC intermediario. Adapta la vista a tablet y teléfono e incluye simulación, pausa, zoom cercano y exportación de CSV, PNG y JSON dentro de un ZIP.
+
+Consulta [instalación, conexión OTG y compilación Android](android/README.md). El APK de depuración se genera con Gradle; la conexión física con la Tab P11 todavía requiere validación en esa tablet. La prueba de estabilidad de Windows descrita más abajo no constituye una prueba del enlace Android.
+
+Las instrucciones siguientes corresponden al demo de **Windows/Python**.
 
 El nombre «radar» describe la vista de la aplicación: el dispositivo utiliza un láser. El demo muestra el plano de escaneo actual; **no implementa SLAM, localización ni un mapa acumulado**.
 
@@ -161,6 +169,7 @@ test_driver.py       Pruebas del decodificador
 test_recovery.py     Pruebas de transporte y recuperación
 test_ui_recovery.py  Prueba de estados y recuperación de la interfaz
 docs/                Documentación de arquitectura, uso, protocolo y pruebas
+android/             Aplicación Android nativa, Gradle Wrapper y pruebas
 ```
 
 - [Arquitectura y flujo de datos](docs/ARQUITECTURA.md)
