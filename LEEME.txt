@@ -1,0 +1,82 @@
+LIDAR / VISTA 360
+================
+
+INICIAR
+Haz doble clic en INICIAR_DEMO.cmd. Conecta automaticamente al COM17.
+El equipo ya tiene Python 3.10, pyserial y Pillow instalados.
+La aplicacion funciona localmente, sin servidor ni conexion a Internet.
+
+DEMO CON EL SENSOR
+1. Apoya el LiDAR horizontalmente y conecta su USB al PC.
+2. Inicia la aplicacion y espera el indicador EN VIVO / SENSOR REAL.
+3. Mueve una mano u objeto alrededor para ver los retornos en el radar.
+4. Cambia el radio visible a 1, 2, 3, 6 o 12 metros para acercar o alejar.
+   Detalle cercano ajusta el radio a 50 cm. Tambien puedes seleccionar 25 o 75 cm.
+   En las escalas de hasta 1 metro los anillos se muestran en centimetros y
+   los puntos son mas pequenos para separar mejor los retornos vecinos.
+   Distancias menores a 1 metro se muestran en milimetros (unidad de lectura,
+   no garantia de exactitud milimetrica). El zoom no interpola ni crea puntos.
+5. Ajusta el umbral de proximidad: los puntos interiores se muestran rojos.
+6. Pausar vista o la barra espaciadora congela la imagen; el sensor sigue leyendo.
+7. Guardar CSV + imagen crea una captura CSV, PNG y JSON en capturas.
+8. Desconectar o cerrar la ventana envia STOP y libera el puerto.
+
+El indicador OBJETO MAS CERCANO usa la distancia minima de toda la vuelta,
+incluso fuera del radio visible. Es un indicador de proximidad para el demo.
+El radio visible es una escala de dibujo, no una especificacion de alcance.
+La vista muestra el plano de escaneo actual; no realiza SLAM ni acumula un mapa.
+Los valores de distancia sin retorno y calidad cero se omiten.
+Las vueltas incompletas al conectar se descartan.
+
+ORIENTACION Y EXPORTACION
+0 grados se dibuja arriba y los angulos aumentan hacia la derecha.
+Giro de la vista rota el dibujo; permite alinear el frente fisico del sensor.
+CSV conserva angulo original y distancia en mm; tambien incluye angulo girado,
+calidad y coordenadas cartesianas X hacia la derecha, Y hacia adelante, en mm.
+JSON incluye origen real/simulado, configuracion, pausa, edad de la vuelta y sensor.
+PNG guarda el radar mostrado. Las capturas simuladas empiezan con SIMULACION.
+
+SIMULACION
+Pulsa Desconectar y luego Simulacion para un entorno sintetico animado.
+Este modo esta rotulado explicitamente y no lee el puerto serial.
+Para volver al sensor: Desconectar y Conectar LiDAR.
+
+SI CAMBIA EL PUERTO
+Selecciona o escribe el nuevo COM antes de conectar.
+Si aparece acceso denegado, cierra otras aplicaciones que utilicen ese puerto.
+Si no llegan datos, revisa USB, alimentacion y giro. El demo no cambia drivers.
+Los errores se registran en lidar_demo.log; la interfaz muestra la causa.
+Tras perder datos se borra el radar para no mostrar una lectura vieja como actual.
+
+RECUPERACION AUTOMATICA (actualizacion 2026-12-01)
+El enlace lee por bloques y utiliza un buffer de recepcion de 64 KB en Windows.
+Si el USB deja de entregar datos, muestra RECONECTANDO y vuelve a abrir COM17.
+Los reintentos esperan 1, 2, 4 y hasta 8 segundos y se cancelan con Desconectar.
+Un fallo del enlace no cambia al modo simulacion ni conserva un radar viejo.
+Una vuelta sin objetos validos se muestra con cero puntos y no corta la conexion.
+Los errores de salud del sensor detienen los reintentos y se muestran en pantalla.
+La recuperacion verifica el numero de serie para no usar otro sensor por accidente.
+El registro lidar_demo.log incluye bytes, nodos, vueltas e intentos de recuperacion.
+Si el USB no se recupera, prueba otro puerto directo del PC o un cable de datos
+corto; la aplicacion puede recuperar el enlace, pero no reparar un corte fisico.
+
+EJECUCION MANUAL (Python 3.10 o posterior)
+  python -m pip install -r requirements.txt
+  python lidar_demo.py --port COM17 --connect
+Prueba de hardware de 5 segundos, sin interfaz:
+  python lidar_demo.py --port COM17 --probe --seconds 5
+Guarda capturas/diagnostico.json y capturas/prueba_real.csv y detiene el sensor.
+Pruebas del decodificador:
+  python -m unittest test_driver.py
+
+HARDWARE VERIFICADO EL 2026-12-01
+El dispositivo responde a GET_INFO y al escaneo estandar de RPLIDAR.
+Puerto COM17, 115200 baudios, 8N1. Modelo reportado: 0x18.
+Firmware 1.29, hardware 7, estado de salud OK.
+Se implementa el protocolo estandar de SLAMTEC (nodos de 5 bytes).
+Este demo esta probado con este sensor y esta velocidad.
+
+REFERENCIAS DEL PROTOCOLO
+https://www.slamtec.com/en/support
+https://github.com/Slamtec/rplidar_sdk
+https://bucket.download.slamtec.com/6fad02c42af6da33f89fbc043c5f165e2b222e0d/rplidar_interface_protocol_en.pdf

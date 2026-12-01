@@ -1,0 +1,30 @@
+# Python y entornos locales
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Datos obtenidos durante el uso, identificadores y registros locales
+capturas/
+*.log
+*.jsonl
+
+# Copias locales de versiones anteriores
+respaldo*/
+
+# Configuración privada y archivos del editor/sistema
+.env
+.env.*
+.idea/
+.vscode/
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Paquetes generados
+dist/
+build/
+*.egg-info/
